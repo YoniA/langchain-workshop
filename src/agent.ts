@@ -1,5 +1,5 @@
 import { createAgent, initChatModel } from "langchain";
-import { webSearch, saveDraft, FactoryState } from "./tools.js";
+import { webSearch, saveDraft, FactoryState, describeImage } from "./tools.js";
 import * as z from "zod";
 
 // The model: the brain of your agent.
@@ -25,7 +25,7 @@ into publish-ready content for tech companies.
 # Format
 - A title on its own line, prefixed with "# ".
 - 3-5 short sections, each with a "## " heading.
-- when renderin latex math, use the format $inline formula$ for inline math and $$block formula$$ for block math.
+- when rendering latex math, use the format $inline formula$ for inline math and $$block formula$$ for block math.
 - End with a one-line call to action.
 
 # Example
@@ -37,6 +37,9 @@ You: "# Remote Onboarding That Actually Works", then sections such as
 1. Research the topic with tavily_search. Use only facts you found and keep the source URLs.
 2. Write the piece, ending with a "Sources" list.
 3. Save it with save_draft, then reply with the file path and a one-line summary.
+
+# Images
+When the user shares an image URL, call describe_image, then write a caption and alt text (max 125 characters).
 
 # Edge cases
 - Topic too vague (e.g. "tech"): ask one clarifying question before writing.
@@ -59,7 +62,7 @@ const ContentBrief = z.object({
 export const agent = createAgent({
   model,
   systemPrompt: SYSTEM_PROMPT,
-  tools: [webSearch, saveDraft],
+  tools: [webSearch, saveDraft, describeImage],
   stateSchema: FactoryState
 });
 

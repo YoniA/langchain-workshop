@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { TavilySearch } from "@langchain/tavily";
-import { tool, type ToolRuntime } from "langchain";
+import { HumanMessage, initChatModel, tool, type ToolRuntime } from "langchain";
 import { StateSchema } from "@langchain/langgraph";
 import * as z from "zod";
 
@@ -32,5 +32,29 @@ export const saveDraft = tool(
       filename: z.string().describe("Short kebab-case name, e.g. 'remote-onboarding'"),
       markdown: z.string().describe("The complete draft in markdown"),
     }),
+  },
+);
+
+// Multimodal: a message's content is a list of blocks (text, image, audio, file).
+const vision = await initChatModel("openai:gpt-5.4-mini", { maxTokens: 400 });
+
+export const describeImage = tool(
+  async ({ imageUrl }) => {
+    const res = await fetch(imageUrl);
+    if(!res.ok) return `Could not download the image (${res.status}).`;
+    const data = Buffer.from(await res.arrayBuffer()).toString("base64");
+    const mimeType = res.headers.get("content-type") ?? "image/jpeg";
+    const message = new HumanMessage({
+      contentBlocks: [
+        {type: "text", text: "Describe this image for a content team: subject, mood, colors."},
+        {type: "image", data, mimeType },
+      ],
+    });
+    return (await vision.invoke([message])).text;
+  },
+  {
+    name: "describe_image",
+    description: "Look at an image (by URL) and describe it. Use it before writing about and image.",
+    schema: z.object({ imageUrl: z.string().url() }),
   },
 );
