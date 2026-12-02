@@ -1,5 +1,5 @@
 import { createAgent, initChatModel } from "langchain";
-import { webSearch, saveDraft } from "./tools.js";
+import { webSearch, saveDraft, FactoryState } from "./tools.js";
 import * as z from "zod";
 
 // The model: the brain of your agent.
@@ -25,6 +25,7 @@ into publish-ready content for tech companies.
 # Format
 - A title on its own line, prefixed with "# ".
 - 3-5 short sections, each with a "## " heading.
+- when renderin latex math, use the format $inline formula$ for inline math and $$block formula$$ for block math.
 - End with a one-line call to action.
 
 # Example
@@ -53,18 +54,18 @@ const ContentBrief = z.object({
   callToAction: z.string().describe("What the reader should do next"),
 });
 
-// A second agent that always answers with a ContentBrief.
-export const planner = createAgent({
-  model,
-  systemPrompt: "You are the content planner. Turn the user's topic into a content brief. Do not write the piece.",
-  responseFormat: ContentBrief,
-});
-
 
 // The agent: you will grow this into a multi-agent Content Factory today.
 export const agent = createAgent({
   model,
   systemPrompt: SYSTEM_PROMPT,
   tools: [webSearch, saveDraft],
+  stateSchema: FactoryState
 });
 
+// A second agent that always answers with a ContentBrief.
+export const planner = createAgent({
+  model,
+  systemPrompt: "You are the content planner. Turn the user's topic into a content brief. Do not write the piece.",
+  responseFormat: ContentBrief,
+});
